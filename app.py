@@ -1,624 +1,233 @@
-from flask import Flask, jsonify, render_template_string, request
+import streamlit as st
 
-app = Flask(__name__)
+st.set_page_config(
+    page_title="เกมทายใจเฟิร์ส 💛",
+    page_icon="💛",
+    layout="centered",
+    initial_sidebar_state="collapsed",
+)
 
-HTML_PAGE = """<!DOCTYPE html>
-<html lang="th">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>เกมทายใจตัวตึง</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg-1: #fff7ed;
-      --bg-2: #fef3c7;
-      --bg-3: #fce7f3;
-      --card: #ffffff;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --primary: #f59e0b;
-      --primary-dark: #d97706;
-      --accent: #ec4899;
-      --success: #10b981;
-      --danger: #ef4444;
-      --border: #f3e8d2;
-      --shadow: 0 16px 40px rgba(180, 83, 9, 0.12);
-    }
+st.markdown(
+    """
+    <style>
+        .main .block-container {
+            max-width: 520px;
+            padding-top: 1.5rem;
+            padding-bottom: 3rem;
+        }
+        .stButton > button {
+            width: 100%;
+            border-radius: 14px;
+            padding: 0.75rem 1rem;
+            font-weight: 600;
+            font-size: 1rem;
+        }
+        .hero-card {
+            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+            border: 2px solid #f59e0b;
+            border-radius: 20px;
+            padding: 1.5rem;
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+        .final-box {
+            background: linear-gradient(135deg, #fef08a 0%, #fde047 50%, #facc15 100%);
+            border: 3px solid #eab308;
+            border-radius: 24px;
+            padding: 2rem 1.25rem;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(234, 179, 8, 0.25);
+            margin-top: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .final-title {
+            font-size: 1.65rem;
+            font-weight: 800;
+            color: #422006;
+            line-height: 1.45;
+            margin: 0.5rem 0;
+        }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
+if "step" not in st.session_state:
+    st.session_state.step = 0
+if "player_name" not in st.session_state:
+    st.session_state.player_name = ""
+if "score" not in st.session_state:
+    st.session_state.score = 0
+if "feedback" not in st.session_state:
+    st.session_state.feedback = None
 
-    body {
-      margin: 0;
-      min-height: 100dvh;
-      font-family: "Noto Sans Thai", system-ui, -apple-system, sans-serif;
-      color: var(--text);
-      background:
-        radial-gradient(circle at 15% 15%, var(--bg-2), transparent 45%),
-        radial-gradient(circle at 85% 20%, var(--bg-3), transparent 45%),
-        linear-gradient(160deg, var(--bg-1), #fffbeb 55%, #fdf2f8);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
 
-    .app {
-      width: 100%;
-      max-width: 440px;
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(10px);
-      border: 1px solid var(--border);
-      border-radius: 28px;
-      box-shadow: var(--shadow);
-      padding: 22px 20px 26px;
-      position: relative;
-      overflow: hidden;
-    }
+def go_next(is_correct: bool, right_msg: str, wrong_msg: str):
+    if is_correct:
+        st.session_state.score += 1
+        st.session_state.feedback = ("success", right_msg)
+    else:
+        st.session_state.feedback = ("error", wrong_msg)
+    st.session_state.step += 1
+    st.rerun()
 
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
 
-    .badge {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--primary-dark);
-      background: #fef3c7;
-      padding: 6px 12px;
-      border-radius: 999px;
-    }
+def reset_game():
+    st.session_state.step = 0
+    st.session_state.player_name = ""
+    st.session_state.score = 0
+    st.session_state.feedback = None
+    st.rerun()
 
-    .progress-wrap {
-      width: 100%;
-      height: 8px;
-      background: #f3f4f6;
-      border-radius: 999px;
-      overflow: hidden;
-      margin-bottom: 20px;
-    }
 
-    .progress-bar {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--primary), var(--accent));
-      transition: width 0.35s ease;
-      border-radius: 999px;
-    }
+total_steps = 5
+st.progress(min(st.session_state.step / total_steps, 1.0))
 
-    .step-title {
-      margin: 0 0 8px;
-      font-size: 22px;
-      font-weight: 800;
-      line-height: 1.35;
-    }
+if st.session_state.feedback and st.session_state.step > 0:
+    fb_type, fb_text = st.session_state.feedback
+    if fb_type == "success":
+        st.success(fb_text)
+    else:
+        st.error(fb_text)
+    st.session_state.feedback = None
 
-    .step-desc {
-      margin: 0 0 18px;
-      font-size: 14px;
-      color: var(--muted);
-      line-height: 1.5;
-    }
 
-    .input-box, .search-box {
-      width: 100%;
-      padding: 14px 16px;
-      font-size: 16px;
-      font-family: inherit;
-      border: 2px solid #e5e7eb;
-      border-radius: 16px;
-      outline: none;
-      background: #fff;
-      transition: border-color 0.2s, box-shadow 0.2s;
-    }
-
-    .input-box:focus, .search-box:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.16);
-    }
-
-    .filter-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 12px 0 16px;
-    }
-
-    .chip {
-      border: 1.5px solid #e5e7eb;
-      background: #fff;
-      color: var(--text);
-      padding: 9px 14px;
-      border-radius: 999px;
-      font-size: 14px;
-      font-weight: 600;
-      font-family: inherit;
-      cursor: pointer;
-      transition: all 0.18s ease;
-    }
-
-    .chip:active {
-      transform: scale(0.97);
-    }
-
-    .chip.selected {
-      background: #fef3c7;
-      border-color: var(--primary);
-      color: #92400e;
-    }
-
-    .grid-options {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-
-    .color-btn {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 13px 14px;
-      border-radius: 16px;
-      border: 2px solid #e5e7eb;
-      background: #fff;
-      font-family: inherit;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.18s ease;
-    }
-
-    .color-btn.selected {
-      border-color: var(--primary);
-      background: #fffbeb;
-      transform: translateY(-1px);
-    }
-
-    .swatch {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      border: 2px solid rgba(0, 0, 0, 0.12);
-      flex-shrink: 0;
-    }
-
-    .option-card {
-      width: 100%;
-      text-align: left;
-      padding: 14px 16px;
-      border-radius: 16px;
-      border: 2px solid #e5e7eb;
-      background: #fff;
-      font-family: inherit;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      margin-bottom: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      transition: all 0.18s ease;
-    }
-
-    .option-card.selected {
-      border-color: var(--accent);
-      background: #fdf2f8;
-    }
-
-    .btn-primary {
-      width: 100%;
-      padding: 15px 18px;
-      border: none;
-      border-radius: 18px;
-      background: linear-gradient(135deg, var(--primary), var(--accent));
-      color: #fff;
-      font-family: inherit;
-      font-size: 16px;
-      font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 10px 24px rgba(236, 72, 153, 0.24);
-      transition: transform 0.15s ease, opacity 0.2s ease;
-    }
-
-    .btn-primary:active {
-      transform: scale(0.98);
-    }
-
-    .btn-secondary {
-      width: 100%;
-      margin-top: 10px;
-      padding: 13px 16px;
-      border-radius: 16px;
-      border: 1.5px solid #e5e7eb;
-      background: #fff;
-      color: var(--text);
-      font-family: inherit;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .feedback {
-      min-height: 24px;
-      margin: 10px 0 14px;
-      font-size: 14px;
-      font-weight: 700;
-    }
-
-    .feedback.ok {
-      color: var(--success);
-    }
-
-    .feedback.err {
-      color: var(--danger);
-    }
-
-    .final-banner {
-      text-align: center;
-      padding: 18px 12px;
-    }
-
-    .final-emoji {
-      font-size: 48px;
-      margin-bottom: 10px;
-    }
-
-    .final-text {
-      font-size: 23px;
-      font-weight: 800;
-      line-height: 1.45;
-      color: #be185d;
-      background: linear-gradient(120deg, #fef3c7, #fce7f3);
-      padding: 18px 14px;
-      border-radius: 20px;
-      border: 2px dashed #f472b6;
-      margin: 12px 0 18px;
-    }
-
-    .summary-box {
-      background: #f9fafb;
-      border-radius: 16px;
-      padding: 14px;
-      font-size: 14px;
-      line-height: 1.7;
-      margin-bottom: 16px;
-      text-align: left;
-    }
-  </style>
-</head>
-<body>
-  <main class="app">
-    <div class="topbar">
-      <span class="badge" id="stepBadge">ด่านที่ 1 / 4</span>
-      <span class="badge" id="scoreBadge">ถูก 0 ข้อ</span>
-    </div>
-    <div class="progress-wrap">
-      <div class="progress-bar" id="progressBar"></div>
-    </div>
-    <div id="stage"></div>
-  </main>
-
-  <script>
-    const CANDIDATE_NAMES = ["เฟิร์ส", "ฟลุ๊ค", "โฟกัส", "แฟรงค์", "ฟางฟาง", "ต้า", " fern", "เฟิร์น"].map(s => s.trim());
-    const COLOR_CHOICES = [
-      { label: "สีแดง", hex: "#ef4444" },
-      { label: "สีเหลือง", hex: "#facc15" },
-      { label: "สีฟ้า", hex: "#3b82f6" },
-      { label: "สีเขียว", hex: "#22c55e" },
-      { label: "สีชมพู", hex: "#ec4899" },
-      { label: "สีม่วง", hex: "#a855f7" },
-    ];
-    const FRIEND_CHOICES = ["ฟางฟาง", "ต้า", "มายด์", "เจมส์", "พีท", "พลอย"];
-    const FACULTY_CHOICES = ["คณะมนุด", "คณะวิศวะ", "คณะบริหาร", "คณะวิทยา", "คณะนิเทศ"];
-
-    const state = {
-      step: 0,
-      score: 0,
-      guessedName: "",
-      pickedColor: "",
-      pickedFriends: new Set(),
-      pickedFaculty: "",
-      feedback: "",
-      feedbackType: ""
-    };
-
-    const stageEl = document.getElementById("stage");
-    const stepBadgeEl = document.getElementById("stepBadge");
-    const scoreBadgeEl = document.getElementById("scoreBadge");
-    const progressBarEl = document.getElementById("progressBar");
-
-    function setFeedback(msg, type = "") {
-      state.feedback = msg;
-      state.feedbackType = type;
-      const fb = document.getElementById("feedback");
-      if (fb) {
-        fb.textContent = msg;
-        fb.className = "feedback " + type;
-      }
-    }
-
-    function updateHeader() {
-      const totalSteps = 4;
-      if (state.step < totalSteps) {
-        stepBadgeEl.textContent = `ด่านที่ ${state.step + 1} / ${totalSteps}`;
-        progressBarEl.style.width = `${(state.step / totalSteps) * 100}%`;
-      } else {
-        stepBadgeEl.textContent = "ครบทุกด่านแล้ว!";
-        progressBarEl.style.width = "100%";
-      }
-      scoreBadgeEl.textContent = `ถูก ${state.score} ข้อ`;
-    }
-
-    function renderStep0() {
-      const filtered = CANDIDATE_NAMES.filter(n =>
-        n.toLowerCase().includes(state.guessedName.trim().toLowerCase())
-      );
-
-      stageEl.innerHTML = `
-        <h1 class="step-title">กรองชื่อแล้วทายว่าฉันชื่ออะไร?</h1>
-        <p class="step-desc">พิมพ์เพื่อกรองรายชื่อ หรือเลือกชื่อที่คิดว่าใช่ได้เลย</p>
-        <input
-          id="nameSearch"
-          class="search-box"
-          type="text"
-          placeholder="พิมพ์กรองชื่อ เช่น เฟ..."
-          value="${state.guessedName}"
-          autocomplete="off"
-        />
-        <div class="filter-chips" id="nameChips">
-          ${filtered.map(name => `
-            <button type="button" class="chip ${state.guessedName === name ? "selected" : ""}" data-name="${name}">
-              ${name}
-            </button>
-          `).join("")}
+# 0: กรอกชื่อ
+if st.session_state.step == 0:
+    st.markdown(
+        """
+        <div class="hero-card">
+            <div style="font-size: 2.5rem;">✨💛✨</div>
+            <h2 style="margin: 0.4rem 0; color: #78350f;">เกมทายใจเฟิร์ส</h2>
+            <p style="margin: 0; color: #92400e;">กรอกชื่อก่อนเล่น ส่งลิงก์ให้เพื่อนเล่นบนมือถือได้เลย</p>
         </div>
-        <div id="feedback" class="feedback ${state.feedbackType}">${state.feedback}</div>
-        <button type="button" class="btn-primary" id="nextBtn0">ยืนยันคำตอบ</button>
-      `;
+        """,
+        unsafe_allow_html=True,
+    )
+    name_input = st.text_input(
+        "กรอกชื่อของเธอ",
+        value=st.session_state.player_name,
+        placeholder="พิมพ์ชื่อที่นี่...",
+    )
+    if st.button("เริ่มเล่นเลย", type="primary"):
+        clean_name = name_input.strip()
+        if not clean_name:
+            st.warning("กรอกชื่อก่อนน้า")
+        else:
+            st.session_state.player_name = clean_name
+            st.session_state.step = 1
+            st.rerun()
 
-      const searchInput = document.getElementById("nameSearch");
-      searchInput.addEventListener("input", (e) => {
-        state.guessedName = e.target.value;
-        renderStep0();
-        const el = document.getElementById("nameSearch");
-        el.focus();
-        el.setSelectionRange(el.value.length, el.value.length);
-      });
 
-      document.querySelectorAll("#nameChips .chip").forEach(btn => {
-        btn.addEventListener("click", () => {
-          state.guessedName = btn.dataset.name;
-          setFeedback("", "");
-          renderStep0();
-        });
-      });
+# 1: ทายชื่อ -> เฟิร์ส
+elif st.session_state.step == 1:
+    st.caption(f"ผู้เล่น: **{st.session_state.player_name}** | ข้อ 1 / 4")
+    st.subheader("1. ฉันชื่ออะไร?")
 
-      document.getElementById("nextBtn0").addEventListener("click", () => {
-        const answer = state.guessedName.trim();
-        if (!answer) {
-          setFeedback("ลองพิมพ์หรือเลือกชื่อก่อนนะ", "err");
-          return;
-        }
-        if (answer === "เฟิร์ส") {
-          state.score += 1;
-          state.feedback = "";
-          state.step = 1;
-          render();
-        } else {
-          setFeedback("ยังไม่ใช่นะ ลองกรองชื่อดูใหม่อีกที!", "err");
-        }
-      });
-    }
+    choice = st.radio(
+        "เลือกคำตอบ:",
+        ["เฟิร์ส", "ฟิวส์", "แฟรงค์", "โฟกัส"],
+        index=None,
+    )
+    if st.button("ถัดไป", type="primary"):
+        if choice is None:
+            st.warning("เลือกคำตอบก่อนน้า")
+        else:
+            go_next(
+                choice == "เฟิร์ส",
+                "ถูกต้อง! ฉันชื่อ **เฟิร์ส** 🎉",
+                "ผิดน้า คำตอบคือ **เฟิร์ส** 😂",
+            )
 
-    function renderStep1() {
-      stageEl.innerHTML = `
-        <h1 class="step-title">ฉันเกิดสีอะไร?</h1>
-        <p class="step-desc">เลือกสีวันเกิดของฉันให้ถูกต้อง</p>
-        <div class="grid-options">
-          ${COLOR_CHOICES.map(c => `
-            <button type="button" class="color-btn ${state.pickedColor === c.label ? "selected" : ""}" data-color="${c.label}">
-              <span class="swatch" style="background:${c.hex}"></span>
-              <span>${c.label}</span>
-            </button>
-          `).join("")}
+
+# 2: เลือกสีวันเกิด -> สีเหลือง
+elif st.session_state.step == 2:
+    st.caption(f"ผู้เล่น: **{st.session_state.player_name}** | ข้อ 2 / 4")
+    st.subheader("2. เลือกสีวันเกิดฉัน")
+
+    color_choice = st.radio(
+        "ฉันเกิดสีอะไร?",
+        ["สีแดง", "สีเขียว", "สีเหลือง", "สีฟ้า"],
+        index=None,
+    )
+    if st.button("ถัดไป", type="primary"):
+        if color_choice is None:
+            st.warning("เลือกสีก่อนน้า")
+        else:
+            go_next(
+                color_choice == "สีเหลือง",
+                "ถูกต้อง! ฉันเกิด **สีเหลือง** 💛",
+                "ผิดน้า ฉันเกิด **สีเหลือง** 💛",
+            )
+
+
+# 3: ทายชื่อเพื่อน -> ฟางฟาง, ต้า
+elif st.session_state.step == 3:
+    st.caption(f"ผู้เล่น: **{st.session_state.player_name}** | ข้อ 3 / 4")
+    st.subheader("3. มีเพื่อนชื่ออะไรบ้าง?")
+    st.write("เลือกได้หลายข้อ:")
+
+    c_fang = st.checkbox("ฟางฟาง")
+    c_ta = st.checkbox("ต้า")
+    c_mint = st.checkbox("มิ้นท์")
+    c_pleng = st.checkbox("เพลง")
+
+    if st.button("ถัดไป", type="primary"):
+        selected = set()
+        if c_fang:
+            selected.add("ฟางฟาง")
+        if c_ta:
+            selected.add("ต้า")
+        if c_mint:
+            selected.add("มิ้นท์")
+        if c_pleng:
+            selected.add("เพลง")
+
+        if not selected:
+            st.warning("เลือกอย่างน้อย 1 ชื่อก่อนน้า")
+        else:
+            go_next(
+                selected == {"ฟางฟาง", "ต้า"},
+                "ถูกต้อง! มี **ฟางฟาง** และ **ต้า** ✨",
+                "ผิดน้า เพื่อนคือ **ฟางฟาง** และ **ต้า** 😉",
+            )
+
+
+# 4: แฟนอยู่คณะไหน -> คณะมนุด
+elif st.session_state.step == 4:
+    st.caption(f"ผู้เล่น: **{st.session_state.player_name}** | ข้อ 4 / 4")
+    st.subheader("4. ฉันมีแฟนอยู่คณะไหน?")
+
+    faculty_choice = st.radio(
+        "เลือกคณะ:",
+        ["คณะวิทย์", "คณะมนุด", "คณะบริหาร", "คณะวิศวะ"],
+        index=None,
+    )
+    if st.button("ดูหน้าสุดท้าย", type="primary"):
+        if faculty_choice is None:
+            st.warning("เลือกคณะก่อนน้า")
+        else:
+            go_next(
+                faculty_choice == "คณะมนุด",
+                "ถูกต้อง! แฟนอยู่ **คณะมนุด** ❤️",
+                "ผิดน้า แฟนอยู่ **คณะมนุด** 😆",
+            )
+
+
+# หน้าสุดท้าย
+else:
+    st.balloons()
+    st.markdown(
+        f"""
+        <div class="final-box">
+            <div style="font-size: 2.2rem;">💛🔥💛</div>
+            <div class="final-title">ยินดีต้อนรับสู้โลกของคนคันกีจ้าาาา</div>
+            <p style="margin-top: 0.75rem; font-size: 1.05rem; color: #713f12;">
+                <b>{st.session_state.player_name}</b> ได้ <b>{st.session_state.score} / 4</b> คะแนน
+            </p>
         </div>
-        <div id="feedback" class="feedback ${state.feedbackType}">${state.feedback}</div>
-        <button type="button" class="btn-primary" id="nextBtn1">ไปด่านต่อไป</button>
-      `;
-
-      document.querySelectorAll(".color-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          state.pickedColor = btn.dataset.color;
-          setFeedback("", "");
-          renderStep1();
-        });
-      });
-
-      document.getElementById("nextBtn1").addEventListener("click", () => {
-        if (!state.pickedColor) {
-          setFeedback("เลือกสีวันเกิดก่อนนะ", "err");
-          return;
-        }
-        if (state.pickedColor === "สีเหลือง") {
-          state.score += 1;
-          state.feedback = "";
-          state.step = 2;
-          render();
-        } else {
-          setFeedback("ทายผิดสีแล้ว ลองเลือกใหม่นะ!", "err");
-        }
-      });
-    }
-
-    function renderStep2() {
-      stageEl.innerHTML = `
-        <h1 class="step-title">ฉันมีเพื่อนชื่ออะไรบ้าง?</h1>
-        <p class="step-desc">เลือกชื่อเพื่อนให้ครบทุกคนเลย (เลือกได้หลายชื่อ)</p>
-        <div class="filter-chips">
-          ${FRIEND_CHOICES.map(friend => {
-            const active = state.pickedFriends.has(friend);
-            return `<button type="button" class="chip ${active ? "selected" : ""}" data-friend="${friend}">${friend}</button>`;
-          }).join("")}
-        </div>
-        <div id="feedback" class="feedback ${state.feedbackType}">${state.feedback}</div>
-        <button type="button" class="btn-primary" id="nextBtn2">ยืนยันรายชื่อเพื่อน</button>
-      `;
-
-      document.querySelectorAll("[data-friend]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const f = btn.dataset.friend;
-          if (state.pickedFriends.has(f)) state.pickedFriends.delete(f);
-          else state.pickedFriends.add(f);
-          setFeedback("", "");
-          renderStep2();
-        });
-      });
-
-      document.getElementById("nextBtn2").addEventListener("click", () => {
-        const chosen = Array.from(state.pickedFriends);
-        const expected = ["ฟางฟาง", "ต้า"];
-        const isExact =
-          chosen.length === expected.length &&
-          expected.every(x => chosen.includes(x));
-
-        if (isExact) {
-          state.score += 1;
-          state.feedback = "";
-          state.step = 3;
-          render();
-        } else {
-          setFeedback("ยังไม่ตรงนะ ลองเช็กชื่อเพื่อนอีกที!", "err");
-        }
-      });
-    }
-
-    function renderStep3() {
-      stageEl.innerHTML = `
-        <h1 class="step-title">แฟนฉันอยู่คณะไหน?</h1>
-        <p class="step-desc">เลือกคณะที่ถูกต้องเลย</p>
-        <div>
-          ${FACULTY_CHOICES.map(fac => `
-            <button type="button" class="option-card ${state.pickedFaculty === fac ? "selected" : ""}" data-fac="${fac}">
-              <span>${fac}</span>
-              <span>${state.pickedFaculty === fac ? "✓" : ""}</span>
-            </button>
-          `).join("")}
-        </div>
-        <div id="feedback" class="feedback ${state.feedbackType}">${state.feedback}</div>
-        <button type="button" class="btn-primary" id="nextBtn3">ดูหน้าสุดท้าย</button>
-      `;
-
-      document.querySelectorAll("[data-fac]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          state.pickedFaculty = btn.dataset.fac;
-          setFeedback("", "");
-          renderStep3();
-        });
-      });
-
-      document.getElementById("nextBtn3").addEventListener("click", () => {
-        if (!state.pickedFaculty) {
-          setFeedback("เลือกคณะก่อนนะ", "err");
-          return;
-        }
-        if (state.pickedFaculty === "คณะมนุด") {
-          state.score += 1;
-          state.feedback = "";
-          state.step = 4;
-          fetch("/api/submit", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              name: state.guessedName,
-              color: state.pickedColor,
-              friends: Array.from(state.pickedFriends),
-              faculty: state.pickedFaculty,
-              score: state.score
-            })
-          }).catch(() => {});
-          render();
-        } else {
-          setFeedback("ยังไม่ใช่คณะนี้นะ ลองเลือกใหม่!", "err");
-        }
-      });
-    }
-
-    function renderFinal() {
-      stageEl.innerHTML = `
-        <div class="final-banner">
-          <div class="final-emoji">🎉💛✨</div>
-          <div class="final-text">ยินดีต้อนรับสู้โลกของคนคันกีจ้าาาา</div>
-          <div class="summary-box">
-            <strong>ชื่อ:</strong> ${state.guessedName}<br />
-            <strong>สีวันเกิด:</strong> ${state.pickedColor}<br />
-            <strong>เพื่อน:</strong> ${Array.from(state.pickedFriends).join(", ")}<br />
-            <strong>แฟนอยู่คณะ:</strong> ${state.pickedFaculty}
-          </div>
-          <button type="button" class="btn-primary" id="shareBtn">คัดลอกข้อความไปอวดเพื่อน</button>
-          <button type="button" class="btn-secondary" id="restartBtn">เล่นใหม่อีกครั้ง</button>
-          <div id="feedback" class="feedback ${state.feedbackType}">${state.feedback}</div>
-        </div>
-      `;
-
-      document.getElementById("shareBtn").addEventListener("click", async () => {
-        const text = "ยินดีต้อนรับสู้โลกของคนคันกีจ้าาาา";
-        try {
-          await navigator.clipboard.writeText(text);
-          setFeedback("คัดลอกข้อความแล้ว!", "ok");
-        } catch {
-          setFeedback(text, "ok");
-        }
-      });
-
-      document.getElementById("restartBtn").addEventListener("click", () => {
-        state.step = 0;
-        state.score = 0;
-        state.guessedName = "";
-        state.pickedColor = "";
-        state.pickedFriends.clear();
-        state.pickedFaculty = "";
-        state.feedback = "";
-        state.feedbackType = "";
-        render();
-      });
-    }
-
-    function render() {
-      updateHeader();
-      if (state.step === 0) renderStep0();
-      else if (state.step === 1) renderStep1();
-      else if (state.step === 2) renderStep2();
-      else if (state.step === 3) renderStep3();
-      else renderFinal();
-    }
-
-    render();
-  </script>
-</body>
-</html>
-"""
-
-
-@app.route("/")
-def index():
-    return render_template_string(HTML_PAGE)
-
-
-@app.post("/api/submit")
-def submit():
-    payload = request.get_json(silent=True) or {}
-    return jsonify({"status": "ok", "received": payload})
-
-
-if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+        """,
+        unsafe_allow_html=True,
+    )
+    if st.button("เล่นอีกครั้ง"):
+        reset_game()
