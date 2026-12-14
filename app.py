@@ -270,3 +270,105 @@ elif st.session_state.step == 5:
 # 6: ต้าชอบกินอะไร
 elif st.session_state.step == 6:
     st.caption(f"ผู้เล่น: **{st.session_state.player_name}** | ข้อ 6 / 8")
+    st.subheader("6. ต้าชอบกินอะไร?")
+
+    ta_options = ["1. ชาเขียว", "2. ชายจีน", "3. ชายไทย", "4. พี่เพชร"]
+    ta_choice = st.radio(
+        "เลือกคำตอบ:",
+        ta_options,
+        index=None,
+    )
+    if st.button("ถัดไป", type="primary"):
+        if ta_choice is None:
+            st.warning("เลือกคำตอบก่อนน้า")
+        else:
+            st.session_state.score += 1
+            st.session_state.feedback = (
+                "success",
+                f"บันทึกคำตอบของต้าแล้ว: **{ta_choice}** 😋",
+            )
+            st.session_state.step = 7
+            st.rerun()
+
+
+# 7: ฟางฟางชอบใคร
+elif st.session_state.step == 7:
+    st.caption(f"ผู้เล่น: **{st.session_state.player_name}** | ข้อ 7 / 8")
+    st.subheader("7. ฟางฟางชอบใคร?")
+
+    fang_options = ["1. แฟรงค์", "2. เมก", "3. แฟรงค์", "4. เมก"]
+    fang_choice = st.radio(
+        "เลือกคำตอบ:",
+        fang_options,
+        index=None,
+    )
+    if st.button("ถัดไป", type="primary"):
+        if fang_choice is None:
+            st.warning("เลือกคำตอบก่อนน้า")
+        else:
+            st.session_state.score += 1
+            st.session_state.feedback = (
+                "success",
+                f"บันทึกคำตอบของฟางฟางแล้ว: **{fang_choice}** 👀",
+            )
+            st.session_state.step = 8
+            st.rerun()
+
+
+# 8: คันกีแค่ไหน + พิมพ์ตอบ "ปิ คืออะไร"
+else:
+    st.caption(f"ผู้เล่น: **{st.session_state.player_name}** | ข้อ 8 / 8")
+    st.subheader("8. ตอบให้ครบก่อนเข้าหน้าสุดท้าย 🔥")
+
+    kankee_choice = st.radio(
+        "เธอคันกีแค่ไหน?",
+        ["ต่ำ", "กลาง", "มาก", "มากที่สุด"],
+        index=None,
+    )
+    pi_input = st.text_input(
+        "ปิ คืออะไร?",
+        value=st.session_state.pi_meaning,
+        placeholder="พิมพ์คำตอบของเธอลงไปเลย...",
+    )
+
+    if st.button("ดูหน้าสุดท้ายเลย! 🎊", type="primary"):
+        clean_pi = pi_input.strip()
+        if kankee_choice is None:
+            st.warning("เลือกความคันกี (ต่ำ / กลาง / มาก / มากที่สุด) ก่อนน้า!")
+        elif not clean_pi:
+            st.warning("พิมพ์ตอบก่อนว่า 'ปิ คืออะไร'!")
+        else:
+            st.session_state.kankee_level = kankee_choice
+            st.session_state.pi_meaning = clean_pi
+            st.session_state.step = 9
+            st.rerun()
+
+
+# หน้าสุดท้าย (step == 9)
+if st.session_state.step == 9:
+    st.balloons()
+    st.markdown(
+        f"""
+        <div class="final-box">
+            <div style="font-size: 2.3rem;">💛🔥👑</div>
+            <div class="player-badge">
+                {st.session_state.player_name} • คันกีระดับ: {st.session_state.kankee_level}
+            </div>
+            <div class="final-title">
+                ยินดีต้อนรับสู่โลกของคนคันกีจ้าา<br>
+                ของ {st.session_state.player_name}
+            </div>
+            <p style="margin: 0.25rem 0 0.85rem 0; font-size: 1.05rem; color: #713f12;">
+                คะแนนรวม: <b>{st.session_state.score} / 7</b> ข้อ
+            </p>
+            <div class="pi-card">
+                <div class="pi-label">คำตอบของ "{st.session_state.player_name}" ที่ว่า "ปิ คืออะไร"</div>
+                <div class="pi-answer">“{st.session_state.pi_meaning}”</div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.info("แคปหน้าจอนี้ส่งให้เฟิร์สดูได้เลย!")
+    if st.button("เล่นใหม่อีกครั้ง 🔄"):
+        reset_game()
