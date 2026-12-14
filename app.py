@@ -11,7 +11,7 @@ st.markdown(
     """
     <style>
         .main .block-container {
-            max-width: 520px;
+            max-width: 540px;
             padding-top: 1.5rem;
             padding-bottom: 3rem;
         }
@@ -19,47 +19,81 @@ st.markdown(
             width: 100%;
             border-radius: 14px;
             padding: 0.75rem 1rem;
-            font-weight: 600;
+            font-weight: 700;
             font-size: 1rem;
         }
         .hero-card {
             background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
             border: 2px solid #f59e0b;
-            border-radius: 20px;
+            border-radius: 22px;
             padding: 1.5rem;
             text-align: center;
             margin-bottom: 1rem;
         }
         .final-box {
-            background: linear-gradient(135deg, #fef08a 0%, #fde047 50%, #facc15 100%);
+            background: linear-gradient(135deg, #fef08a 0%, #fde047 45%, #facc15 100%);
             border: 3px solid #eab308;
-            border-radius: 24px;
-            padding: 2rem 1.25rem;
+            border-radius: 26px;
+            padding: 2rem 1.35rem;
             text-align: center;
-            box-shadow: 0 10px 25px rgba(234, 179, 8, 0.25);
+            box-shadow: 0 12px 28px rgba(234, 179, 8, 0.28);
             margin-top: 1rem;
-            margin-bottom: 1.5rem;
+            margin-bottom: 1.25rem;
         }
         .final-title {
-            font-size: 1.65rem;
-            font-weight: 800;
+            font-size: 1.55rem;
+            font-weight: 900;
             color: #422006;
             line-height: 1.45;
-            margin: 0.5rem 0;
+            margin: 0.45rem 0 0.85rem 0;
+        }
+        .player-badge {
+            display: inline-block;
+            background: #422006;
+            color: #fef08a;
+            padding: 0.45rem 1rem;
+            border-radius: 999px;
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 0.65rem;
+        }
+        .pi-card {
+            background: #fffbeb;
+            border: 2px dashed #d97706;
+            border-radius: 18px;
+            padding: 1rem 1.15rem;
+            text-align: left;
+            color: #451a03;
+            margin-top: 0.75rem;
+        }
+        .pi-label {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #b45309;
+            margin-bottom: 0.25rem;
+        }
+        .pi-answer {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #422006;
+            word-break: break-word;
         }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
-if "step" not in st.session_state:
-    st.session_state.step = 0
-if "player_name" not in st.session_state:
-    st.session_state.player_name = ""
-if "score" not in st.session_state:
-    st.session_state.score = 0
-if "feedback" not in st.session_state:
-    st.session_state.feedback = None
+defaults = {
+    "step": 0,
+    "player_name": "",
+    "kankee_level": "",
+    "pi_meaning": "",
+    "score": 0,
+    "feedback": None,
+}
+for k, v in defaults.items():
+    if k not in st.session_state:
+        st.session_state[k] = v
 
 
 def go_next(is_correct: bool, right_msg: str, wrong_msg: str):
@@ -73,14 +107,12 @@ def go_next(is_correct: bool, right_msg: str, wrong_msg: str):
 
 
 def reset_game():
-    st.session_state.step = 0
-    st.session_state.player_name = ""
-    st.session_state.score = 0
-    st.session_state.feedback = None
+    for k, v in defaults.items():
+        st.session_state[k] = v
     st.rerun()
 
 
-total_steps = 5
+total_steps = 8
 st.progress(min(st.session_state.step / total_steps, 1.0))
 
 if st.session_state.feedback and st.session_state.step > 0:
@@ -97,15 +129,15 @@ if st.session_state.step == 0:
     st.markdown(
         """
         <div class="hero-card">
-            <div style="font-size: 2.5rem;">✨💛✨</div>
+            <div style="font-size: 2.5rem;">✨💛🔥</div>
             <h2 style="margin: 0.4rem 0; color: #78350f;">เกมทายใจเฟิร์ส</h2>
-            <p style="margin: 0; color: #92400e;">กรอกชื่อก่อนเล่น ส่งลิงก์ให้เพื่อนเล่นบนมือถือได้เลย</p>
+            <p style="margin: 0; color: #92400e;">กรอกชื่อก่อนเข้าเล่น ส่งต่อให้เพื่อนเล่นบนมือถือได้เลย</p>
         </div>
         """,
         unsafe_allow_html=True,
     )
     name_input = st.text_input(
-        "กรอกชื่อของเธอ",
+        "ชื่อของเธอ",
         value=st.session_state.player_name,
         placeholder="พิมพ์ชื่อที่นี่...",
     )
@@ -121,7 +153,7 @@ if st.session_state.step == 0:
 
 # 1: ทายชื่อ -> เฟิร์ส
 elif st.session_state.step == 1:
-    st.caption(f"ผู้เล่น: **{st.session_state.player_name}** | ข้อ 1 / 4")
+    st.caption(f"ผู้เล่น: **{st.session_state.player_name}** | ข้อ 1 / 8")
     st.subheader("1. ฉันชื่ออะไร?")
 
     choice = st.radio(
@@ -142,7 +174,7 @@ elif st.session_state.step == 1:
 
 # 2: เลือกสีวันเกิด -> สีเหลือง
 elif st.session_state.step == 2:
-    st.caption(f"ผู้เล่น: **{st.session_state.player_name}** | ข้อ 2 / 4")
+    st.caption(f"ผู้เล่น: **{st.session_state.player_name}** | ข้อ 2 / 8")
     st.subheader("2. เลือกสีวันเกิดฉัน")
 
     color_choice = st.radio(
@@ -163,7 +195,7 @@ elif st.session_state.step == 2:
 
 # 3: ทายชื่อเพื่อน -> ฟางฟาง, ต้า
 elif st.session_state.step == 3:
-    st.caption(f"ผู้เล่น: **{st.session_state.player_name}** | ข้อ 3 / 4")
+    st.caption(f"ผู้เล่น: **{st.session_state.player_name}** | ข้อ 3 / 8")
     st.subheader("3. มีเพื่อนชื่ออะไรบ้าง?")
     st.write("เลือกได้หลายข้อ:")
 
@@ -195,7 +227,7 @@ elif st.session_state.step == 3:
 
 # 4: แฟนอยู่คณะไหน -> คณะมนุด
 elif st.session_state.step == 4:
-    st.caption(f"ผู้เล่น: **{st.session_state.player_name}** | ข้อ 4 / 4")
+    st.caption(f"ผู้เล่น: **{st.session_state.player_name}** | ข้อ 4 / 8")
     st.subheader("4. ฉันมีแฟนอยู่คณะไหน?")
 
     faculty_choice = st.radio(
@@ -203,7 +235,7 @@ elif st.session_state.step == 4:
         ["คณะวิทย์", "คณะมนุด", "คณะบริหาร", "คณะวิศวะ"],
         index=None,
     )
-    if st.button("ดูหน้าสุดท้าย", type="primary"):
+    if st.button("ถัดไป", type="primary"):
         if faculty_choice is None:
             st.warning("เลือกคณะก่อนน้า")
         else:
@@ -214,20 +246,27 @@ elif st.session_state.step == 4:
             )
 
 
-# หน้าสุดท้าย
-else:
-    st.balloons()
-    st.markdown(
-        f"""
-        <div class="final-box">
-            <div style="font-size: 2.2rem;">💛🔥💛</div>
-            <div class="final-title">ยินดีต้อนรับสู้โลกของคนคันกีจ้าาาา</div>
-            <p style="margin-top: 0.75rem; font-size: 1.05rem; color: #713f12;">
-                <b>{st.session_state.player_name}</b> ได้ <b>{st.session_state.score} / 4</b> คะแนน
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True,
+# 5: เจนนิสเป็นสะใภ้ที่ไหน -> ลาว
+elif st.session_state.step == 5:
+    st.caption(f"ผู้เล่น: **{st.session_state.player_name}** | ข้อ 5 / 8")
+    st.subheader("5. เจนนิสเป็นสะใภ้ที่ไหน?")
+
+    jenny_choice = st.radio(
+        "เลือกคำตอบ:",
+        ["ลาว", "หนองคาย", "ชัยภูมิ", "ขอนแก่น"],
+        index=None,
     )
-    if st.button("เล่นอีกครั้ง"):
-        reset_game()
+    if st.button("ถัดไป", type="primary"):
+        if jenny_choice is None:
+            st.warning("เลือกคำตอบก่อนน้า")
+        else:
+            go_next(
+                jenny_choice == "ลาว",
+                "ถูกต้อง! เจนนิสเป็นสะใภ้ **ลาว** 🌍",
+                "ผิดน้า เจนนิสเป็นสะใภ้ **ลาว** ต่างหาก 😂",
+            )
+
+
+# 6: ต้าชอบกินอะไร
+elif st.session_state.step == 6:
+    st.caption(f"ผู้เล่น: **{st.session_state.player_name}** | ข้อ 6 / 8")
