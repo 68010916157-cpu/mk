@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>เกมทายใจเฟิร์ส! 🎉</title>
+  <!-- โหลดฟอนต์ Kanit และ Prompt สำหรับภาษาไทยแบบน่ารักสดใส -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700;800&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- โหลด Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Kanit', 'Prompt', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FFFDF7',
+            popYellow: '#FFD93D',
+            popCoral: '#FF6B6B',
+            popMint: '#4ECDC4',
+            popLavender: '#A78BFA',
+            popSky: '#60A5FA',
+            ink: '#2B2342',
+          },
+          boxShadow: {
+            pop: '0 6px 0 0 #2B2342',
+            popSm: '0 4px 0 0 #2B2342',
+            popYellow: '0 6px 0 0 #D99B00',
+            card: '0 10px 30px -5px rgba(43, 35, 66, 0.12), 0 4px 0 0 #2B2342',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* ป้องกันการเลื่อนแนวนอนและปรับการสัมผัสบนมือถือ */
+    html, body {
+      overflow-x: hidden;
+      background-color: #FFF6E5;
+      color: #2B2342;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    /* พื้นหลังลายจุดพาสเทลสดใส */
+    .pop-bg {
+      background-color: #FFF7E6;
+      background-image:
+        radial-gradient(#FFD93D 1.75px, transparent 1.75px),
+        radial-gradient(#FF9EAA 1.5px, #FFF7E6 1.5px);
+      background-size: 32px 32px;
+      background-position: 0 0, 16px 16px;
+    }
+
+    /* แอนิเมชันสั่นเมื่อทายผิด */
+    @keyframes popShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px) rotate(-1.5deg); }
+      40% { transform: translateX(8px) rotate(1.5deg); }
+      60% { transform: translateX(-6px) rotate(-1deg); }
+      80% { transform: translateX(6px) rotate(1deg); }
+    }
+    .animate-shake {
+      animation: popShake 0.42s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    /* แอนิเมชันเด้งเข้าหน้าใหม่ */
+    @keyframes stepEnter {
+      0% {
+        opacity: 0;
+        transform: translateY(18px) scale(0.98);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .animate-step-enter {
+      animation: stepEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* แอนิเมชันลอยเบา ๆ สำหรับไอคอน */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(-2deg); }
+      50% { transform: translateY(-7px) rotate(2deg); }
+    }
+    .animate-float {
+      animation: floatSlow 2.8s ease-in-out infinite;
+    }
+
+    /* ปุ่มสไตล์ Pop Neo-Brutalist เล่นได้ทั้งนิ้วและเมาส์ */
+    .btn-pop {
+      min-height: 48px;
+      border: 2.5px solid #2B2342;
+      box-shadow: 0 4px 0 0 #2B2342;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+    }
+    .btn-pop:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 5px 0 0 #2B2342;
+    }
+    .btn-pop:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 0 #2B2342;
+    }
+    .btn-pop:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      box-shadow: 0 2px 0 0 #2B2342;
+    }
+
+    /* คอนเทนเนอร์คอนเฟตตีด้านบนสุด */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }
+  </style>
+</head>
+<body class="pop-bg min-h-screen flex flex-col items-center justify-center px-3 py-5 sm:px-5 sm:py-8 selection:bg-popYellow selection:text-ink">
+  <!-- แคนวาสสำหรับเอฟเฟกต์คอนเฟตตี -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- กล่องหลักของมินิเกม ขนาดพอดีมือถือ (max-w-[480px]) -->
+  <main class="w-full max-w-[480px] relative z-10">
+    <!-- แถบด้านบน: ชื่อผู้เล่น + ความคืบหน้า + ปุ่มเปิด/ปิดเสียง -->
+    <header class="mb-3 flex items-center justify-between gap-2 bg-white/95 backdrop-blur border-2 border-ink rounded-2xl px-3.5 py-2.5 shadow-popSm">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-xl leading-none" aria-hidden="true">🎮</span>
+        <div class="truncate">
+          <span id="player-badge" class="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold bg-amber-100 text-ink border border-ink/25 rounded-full px-2.5 py-0.5 truncate max-w-[190px] sm:max-w-[230px]">
+            ผู้เล่น: ยังไม่ระบุ
+          </span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="step-indicator" class="text-xs font-bold text-ink/70 bg-slate-100 border border-ink/20 rounded-xl px-2.5 py-1">
+          ด่าน 0/4
+        </span>
+        <!-- ปุ่มเปิด/ปิดเสียง Web Audio API -->
+        <button
+          id="sound-toggle-btn"
+          type="button"
+          aria-label="เปิดหรือปิดเสียงเอฟเฟกต์"
+          title="เปิด/ปิดเสียง"
+          class="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-popYellow hover:bg-amber-300 active:scale-95 border-2 border-ink font-bold text-base transition"
+        >
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- แถบความคืบหน้า (Progress Bar) -->
+    <div class="w-full h-3 bg-white border-2 border-ink rounded-full overflow-hidden mb-4 shadow-[0_2px_0_0_#2B2342]">
+      <div id="progress-bar" class="h-full bg-gradient-to-r from-popYellow via-popCoral to-popLavender transition-all duration-300 ease-out" style="width: 0%;"></div>
+    </div>
+
+    <!-- การ์ดเนื้อหาหลักของแต่ละด่าน -->
+    <section id="game-card" class="bg-cream border-[2.5px] border-ink rounded-[28px] p-5 sm:p-6 shadow-card">
+      <!-- เนื้อหาจะถูกเรนเดอร์แบบไดนามิกตาม Step -->
+      <div id="step-container" class="animate-step-enter"></div>
+    </section>
+
+    <!-- แถบแจ้งเตือน / ข้อความฟีดแบ็กแบบน่ารัก (แทน alert) -->
+    <div id="toast-box" role="status" aria-live="polite" class="mt-3 min-h-[48px] hidden items-center justify-center text-center px-4 py-2.5 rounded-2xl border-2 border-ink font-semibold text-sm shadow-popSm transition-all"></div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. ระบบเสียง Web Audio API (ไม่ต้องใช้ไฟล์เสียงภายนอก)
+    // =========================================================================
+    const SoundFX = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function ensureContext() {
+        if (!enabled) return null;
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            ctx = new AudioCtx();
+          }
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        return ctx;
+      }
+
+      function playTone(freq, duration, type = 'sine', delay = 0, gainPeak = 0.14) {
+        const audioCtx = ensureContext();
+        if (!audioCtx) return;
+
+        try {
+          const now = audioCtx.currentTime + delay;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (err) {
+          // ข้ามอย่างปลอดภัยหากเบราว์เซอร์บล็อกเสียง
+        }
+      }
+
+      return {
+        isEnabled: () => enabled,
+        toggle: () => {
+          enabled = !enabled;
+          if (enabled) {
+            ensureContext();
+            playTone(587.33, 0.1, 'triangle', 0, 0.12);
+          }
+          return enabled;
+        },
+        tap: () => playTone(520, 0.07, 'sine', 0, 0.09),
+        correct: () => {
+          playTone(523.25, 0.12, 'triangle', 0, 0.15);    // C5
+          playTone(659.25, 0.12, 'triangle', 0.09, 0.15); // E5
+          playTone(783.99, 0.22, 'triangle', 0.18, 0.16); // G5
+        },
+        wrong: () => {
+          playTone(250, 0.14, 'sawtooth', 0, 0.1);
+          playTone(195, 0.2, 'sawtooth', 0.12, 0.1);
+        },
+        fanfare: () => {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((n, idx) => {
+            playTone(n, idx === notes.length - 1 ? 0.38 : 0.13, 'triangle', idx * 0.11, 0.16);
+          });
+        },
+      };
+    })();
+
+    // =========================================================================
+    // 2. ระบบคอนเฟตตีฉลองชัยชนะบน Canvas (รองรับการปรับขนาดหน้าจอ)
+    // =========================================================================
+    const ConfettiSystem = (() => {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      let particles = [];
+      let rafId = null;
+      const palette = ['#FFD93D', '#FF6B6B', '#4ECDC4', '#A78BFA', '#60A5FA', '#FF9EAA'];
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+
+      function burst(count = 65) {
+        resize();
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x: canvas.width * (0.15 + Math.random() * 0.7),
+            y: canvas.height * 0.28 + (Math.random() - 0.5) * 60,
+            vx: (Math.random() - 0.5) * 9,
+            vy: -4 - Math.random() * 7.5,
+            size: 6 + Math.random() * 7,
+            color: palette[Math.floor(Math.random() * palette.length)],
+            rotation: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.25,
+            gravity: 0.24 + Math.random() * 0.08,
+            alpha: 1,
+            shape: Math.random() > 0.45 ? 'rect' : 'circle',
+          });
+        }
+        if (!rafId) {
+          loop();
+        }
+      }
+
+      function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles = particles.filter((p) => p.alpha > 0.02 && p.y < canvas.height + 30);
+
+        for (const p of particles) {
+          p.vy += p.gravity;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vx *= 0.99;
+          p.rotation += p.vRot;
+          if (p.y > canvas.height * 0.72) {
+            p.alpha -= 0.025;
+          }
+
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rotation);
+          ctx.fillStyle = p.color;
+          ctx.strokeStyle = '#2B2342';
+          ctx.lineWidth = 1.2;
+
+          if (p.shape === 'rect') {
+            ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+            ctx.strokeRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+          } else {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size / 2.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        if (particles.length > 0) {
+          rafId = requestAnimationFrame(loop);
+        } else {
+          rafId = null;
+        }
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+
+      return { burst };
+    })();
+
+    // =========================================================================
+    // 3. ข้อมูลเกมและสถานะ (State)
+    // =========================================================================
+    const SUGGESTED_PLAYERS = [
+      'บีม', 'มายด์', 'พลอย', 'ออม', 'เกม',
+      'พีช', 'นนท์', 'เก้า', 'มิ้นท์', 'ไอซ์'
+    ];
+
+    const NAME_CHOICES = [
+      'เฟิร์ส', 'ฟลุ๊ค', 'เฟรม', 'แฟรงค์', 'โฟกัส', 'ฟีฟ่า'
+    ];
+
+    const BIRTHDAY_COLORS = [
+      { name: 'สีเหลือง', hex: '#FFD93D', textDark: true, emoji: '💛', tease: 'เกือบละ! แต่ตัวจริงเกิดสีสดใสเหมือนพระอาทิตย์นะ ลองดูดี ๆ!' },
+      { name: 'สีแดง', hex: '#FF6B6B', textDark: false, emoji: '❤️', tease: 'สีแดงแซ่บไปนิดนึง ยังไม่ใช่สีวันเกิดของเฟิร์สนะ!' },
+      { name: 'สีชมพู', hex: '#FF9EAA', textDark: true, emoji: '🩷', tease: 'ชมพูหวานกรุบ แต่ไม่ใช่สีวันเกิดน้า ลองเลือกใหม่!' },
+      { name: 'สีฟ้า', hex: '#60A5FA', textDark: false, emoji: '💙', tease: 'สีฟ้าเย็นสบาย แต่ยังไม่ใช่สีวันเกิดเฟิร์สจ้า!' },
+      { name: 'สีเขียว', hex: '#4ECDC4', textDark: true, emoji: '💚', tease: 'สีเขียวธรรมชาติมาก แต่ไม่ใช่สีวันเกิดน้า!' },
+      { name: 'สีม่วง', hex: '#A78BFA', textDark: false, emoji: '💜', tease: 'สีม่วงลึกลับไปหน่อย ลองทายสีวันเกิดใหม่อีกที!' },
+    ];
+
+    const TARGET_FRIENDS = ['ฟางฟาง', 'ต้า'];
+    const FRIEND_POOL = [
+      'ฟางฟาง', 'ต้า', 'มิกซ์', 'ปันปัน', 'เจมส์', 'แพรว', 'บูม', 'เนย'
+    ];
+
+    const FACULTY_CHOICES = [
+      { name: 'คณะมนุด', subtitle: 'มนุษยศาสตร์ / ภาษาสายใจ', emoji: '📚' },
+      { name: 'คณะวิทย์', subtitle: 'สายแล็บ สายคำนวณ', emoji: '🧪' },
+      { name: 'คณะวิศวะ', subtitle: 'สายเกียร์ สายสร้างสรรค์', emoji: '⚙️' },
+      { name: 'คณะบริหาร', subtitle: 'สายธุรกิจ สายการตลาด', emoji: '💼' },
+      { name: 'คณะนิติ', subtitle: 'สายกฎหมาย เป๊ะทุกมาตรา', emoji: '⚖️' },
+      { name: 'คณะศึกษา', subtitle: 'สายคุณครู พลังล้น', emoji: '✏️' },
+    ];
+
+    const state = {
+      step: 0, // 0: ชื่อเพื่อน, 1: ชื่อฉัน(เฟิร์ส), 2: สีวันเกิด(สีเหลือง), 3: เพื่อน(ฟางฟาง, ต้า), 4: คณะแฟน(คณะมนุด), 5: หน้าสุดท้าย
+      playerName: '',
+      guessedName: '',
+      birthdayColor: '',
+      foundFriends: [], // เก็บ ['ฟางฟาง', 'ต้า'] เมื่อเจอครบ
+      partnerFaculty: '',
+      wrongTries: 0,
+    };
+
+    // =========================================================================
+    // 4. ฟังก์ชันช่วยแสดงข้อความแจ้งเตือน (Toast) และอัปเดต Header
+    // =========================================================================
+    let toastTimeout = null;
+    function showToast(message, variant = 'info') {
+      const box = document.getElementById('toast-box');
+      if (!box) return;
+
+      clearTimeout(toastTimeout);
+      box.classList.remove('hidden', 'bg-amber-100', 'bg-rose-100', 'bg-emerald-100', 'text-ink');
+      box.classList.add('flex', 'text-ink', 'animate-step-enter');
+
+      if (variant === 'error') {
+        box.classList.add('bg-rose-100');
+      } else if (variant === 'success') {
+        box.classList.add('bg-emerald-100');
+      } else {
+        box.classList.add('bg-amber-100');
+      }
+
+      box.textContent = message;
+
+      toastTimeout = setTimeout(() => {
+        box.classList.add('hidden');
+        box.classList.remove('flex');
+      }, 2800);
+    }
+
+    function hideToast() {
+      const box = document.getElementById('toast-box');
+      if (box) {
+        box.classList.add('hidden');
+        box.classList.remove('flex');
+      }
+    }
+
+    function triggerShakeCard() {
+      const card = document.getElementById('game-card');
+      if (!card) return;
+      card.classList.remove('animate-shake');
+      void card.offsetWidth; // รีเซ็ตแอนิเมชัน
+      card.classList.add('animate-shake');
+    }
+
+    function updateChrome() {
+      const badge = document.getElementById('player-badge');
+      const indicator = document.getElementById('step-indicator');
+      const bar = document.getElementById('progress-bar');
+      const soundBtn = document.getElementById('sound-toggle-btn');
+
+      if (badge) {
+        badge.textContent = state.playerName
+          ? `ผู้เล่น: ${state.playerName}`
+          : 'ผู้เล่น: ยังไม่ระบุ';
+      }
+
+      if (indicator) {
+        if (state.step === 0) {
+          indicator.textContent = 'เริ่มต้น';
+        } else if (state.step >= 1 && state.step <= 4) {
+          indicator.textContent = `ด่าน ${state.step}/4`;
+        } else {
+          indicator.textContent = 'สำเร็จ! 🎉';
+        }
+      }
+
+      if (bar) {
+        const pct = Math.min(100, Math.max(0, (state.step / 5) * 100));
+        bar.style.width = `${pct}%`;
+      }
+
+      if (soundBtn) {
+        soundBtn.textContent = SoundFX.isEnabled() ? '🔊' : '🔇';
+      }
+    }
+
+    // =========================================================================
+    // 5. การเรนเดอร์แต่ละด่าน (Step 0 - Step 5)
+    // =========================================================================
+    function goToStep(nextStep) {
+      state.step = nextStep;
+      hideToast();
+      updateChrome();
+      renderCurrentStep();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderCurrentStep() {
+      const container = document.getElementById('step-container');
+      if (!container) return;
+
+      container.classList.remove('animate-step-enter');
+      void container.offsetWidth;
+      container.classList.add('animate-step-enter');
+
+      switch (state.step) {
+        case 0:
+          renderStep0(container);
+          break;
+        case 1:
+          renderStep1(container);
+          break;
+        case 2:
+          renderStep2(container);
+          break;
+        case 3:
+          renderStep3(container);
+          break;
+        case 4:
+          renderStep4(container);
+          break;
+        case 5:
+          renderStep5(container);
+          break;
+        default:
+          renderStep0(container);
+      }
+    }
+
+    // --- Step 0: กรอกหรือกรองชื่อเพื่อนผู้เล่น ---
+    function renderStep0(container) {
+      container.innerHTML = `
+        <div class="text-center mb-5">
+          <div class="inline-flex items-center justify-center w-16 h-16 rounded-3xl bg-popYellow border-[2.5px] border-ink shadow-popSm text-3xl mb-3 animate-float">
+            👋
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink">
+            ทายใจเฟิร์สสุดป่วน!
+          </h1>
+          <p class="mt-1.5 text-sm sm:text-base text-ink/75 font-medium">
+            พิมพ์ชื่อหรือกรองรายชื่อเพื่อนด้านล่าง แล้วกดเริ่มเล่นในมือถือได้เลย ✨
+          </p>
+        </div>
+
+        <form id="step0-form" class="space-y-4">
+          <div>
+            <label for="friend-name-input" class="block text-sm font-bold text-ink mb-1.5">
+              ชื่อของคุณ (หรือพิมพ์กรองชื่อ)
+            </label>
+            <div class="relative">
+              <input
+                id="friend-name-input"
+                type="text"
+                value="${escapeAttr(state.playerName)}"
+                placeholder="เช่น บีม, มายด์ หรือพิมพ์ชื่อเล่นของคุณ..."
+                autocomplete="off"
+                class="w-full min-h-[48px] px-4 py-2.5 rounded-2xl bg-white border-[2.5px] border-ink text-base font-semibold text-ink placeholder:text-ink/40 focus:outline-none focus:ring-4 focus:ring-popYellow/60"
+              />
+              <button
+                id="clear-friend-input"
+                type="button"
+                aria-label="ล้างช่องกรอกชื่อ"
+                class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-ink/70"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+
+          <!-- ชิปตัวเลือกที่กรองแบบเรียลไทม์ -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-ink/70">เลือกเร็ว / ตัวกรองชื่อ:</span>
+              <span id="filter-count-label" class="text-xs font-semibold text-ink/55"></span>
+            </div>
+            <div id="player-chips" class="flex flex-wrap gap-2"></div>
+            <div id="custom-name-chip-wrap" class="mt-2"></div>
+          </div>
+
+          <button
+            id="start-game-btn"
+            type="submit"
+            class="btn-pop w-full rounded-2xl bg-popYellow hover:bg-amber-300 text-ink font-extrabold text-lg py-3 px-5 flex items-center justify-center gap-2"
+          >
+            <span>เริ่มเล่นเลย!</span>
+            <span aria-hidden="true">🚀</span>
+          </button>
+        </form>
+      `;
+
+      const input = document.getElementById('friend-name-input');
+      const clearBtn = document.getElementById('clear-friend-input');
+      const chipsWrap = document.getElementById('player-chips');
+      const customWrap = document.getElementById('custom-name-chip-wrap');
+      const countLabel = document.getElementById('filter-count-label');
+      const form = document.getElementById('step0-form');
+
+      function refreshPlayerFilter() {
+        const q = input.value.trim();
+        const qLower = q.toLowerCase();
+        clearBtn.classList.toggle('hidden', input.value.length === 0);
+
+        const matches = SUGGESTED_PLAYERS.filter((name) =>
+          q === '' ? true : name.toLowerCase().includes(qLower)
+        );
+
+        countLabel.textContent = q
+          ? `พบ ${matches.length} รายชื่อ`
+          : 'แตะเลือกชื่อได้เลย';
+
+        chipsWrap.innerHTML = '';
+        if (matches.length === 0) {
+          chipsWrap.innerHTML = `
+            <p class="text-xs text-ink/60 bg-white border border-dashed border-ink/30 rounded-xl px-3 py-2 w-full">
+              ไม่พบในรายชื่อแนะนำ กดปุ่มใช้ชื่อ <strong class="text-ink">"${escapeHtml(q)}"</strong> ด้านล่างได้เลย!
+            </p>
+          `;
+        } else {
+          matches.forEach((name) => {
+            const isSelected = state.playerName === name;
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = `min-h-[44px] px-3.5 py-2 rounded-xl border-2 border-ink text-sm font-bold transition active:scale-95 ${
+              isSelected
+                ? 'bg-popMint text-ink shadow-[0_3px_0_0_#2B2342]'
+                : 'bg-white hover:bg-amber-50 text-ink'
+            }`;
+            chip.textContent = `${isSelected ? '✓ ' : ''}${name}`;
+            chip.addEventListener('click', () => {
+              SoundFX.tap();
+              state.playerName = name;
+              input.value = name;
+              updateChrome();
+              refreshPlayerFilter();
+            });
+            chipsWrap.appendChild(chip);
+          });
+        }
+
+        // หากพิมพ์ชื่อใหม่ที่ไม่อยู่ในรายการแนะนำ ให้แสดงปุ่มใช้ชื่อที่พิมพ์
+        customWrap.innerHTML = '';
+        const exactExists = SUGGESTED_PLAYERS.some(
+          (n) => n.toLowerCase() === qLower
+        );
+        if (q.length > 0 && !exactExists) {
+          const customBtn = document.createElement('button');
+          customBtn.type = 'button';
+          customBtn.className =
+            'min-h-[44px] w-full px-3.5 py-2 rounded-xl border-2 border-ink bg-popLavender/35 hover:bg-popLavender/50 text-sm font-bold text-ink flex items-center justify-center gap-1.5 transition active:scale-98';
+          customBtn.innerHTML = `<span>✨ ใช้ชื่อว่า</span> <span class="underline">"${escapeHtml(q)}"</span>`;
+          customBtn.addEventListener('click', () => {
+            SoundFX.tap();
+            state.playerName = q;
+            updateChrome();
+            showToast(`บันทึกชื่อ "${q}" เรียบร้อย!`, 'success');
+          });
+          customWrap.appendChild(customBtn);
+        }
+      }
+
+      input.addEventListener('input', () => {
+        state.playerName = input.value.trim();
+        updateChrome();
+        refreshPlayerFilter();
+      });
+
+      clearBtn.addEventListener('click', () => {
+        SoundFX.tap();
+        input.value = '';
+        state.playerName = '';
+        updateChrome();
+        refreshPlayerFilter();
+        input.focus();
+      });
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const finalName = input.value.trim();
+        if (!finalName) {
+          SoundFX.wrong();
+          triggerShakeCard();
+          showToast('พิมพ์ชื่อหรือเลือกชื่อก่อนเริ่มเล่นนะเพื่อน!', 'error');
+          input.focus();
+          return;
+        }
+        state.playerName = finalName;
+        SoundFX.correct();
+        updateChrome();
+        goToStep(1);
+      });
+
+      refreshPlayerFilter();
+    }
+
+    // --- Step 1: ฉันชื่ออะไร? (คำตอบ: เฟิร์ส) ---
+    function renderStep1(container) {
+      container.innerHTML = `
+        <div class="text-center mb-4">
+          <span class="inline-block text-xs font-extrabold uppercase tracking-wider bg-popYellow border-2 border-ink rounded-full px-3 py-1 mb-2">
+            คำถามที่ 1
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-ink">
+            ฉันชื่ออะไร? 🤔
+          </h2>
+          <p class="mt-1 text-sm text-ink/75 font-medium">
+            พิมพ์กรองชื่อหรือจิ้มตัวเลือกด้านล่างได้เลย
+          </p>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <label for="guess-my-name-input" class="block text-sm font-bold text-ink mb-1.5">
+              พิมพ์ชื่อที่ทาย:
+            </label>
+            <input
+              id="guess-my-name-input"
+              type="text"
+              value="${escapeAttr(state.guessedName)}"
+              placeholder="พิมพ์ชื่อเพื่อกรอง..."
+              autocomplete="off"
+              class="w-full min-h-[48px] px-4 py-2.5 rounded-2xl bg-white border-[2.5px] border-ink text-base font-bold text-ink placeholder:text-ink/40 focus:outline-none focus:ring-4 focus:ring-popMint/50"
+            />
+          </div>
+
+          <!-- ตัวเลือกที่กรองตามช่องพิมพ์ -->
+          <div>
+            <p class="text-xs font-bold text-ink/65 mb-2">ตัวเลือกชื่อ (กรองอัตโนมัติ):</p>
+            <div id="name-choices-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+          </div>
+
+          <button
+            id="submit-name-btn"
+            type="button"
+            class="btn-pop w-full rounded-2xl bg-popMint hover:bg-teal-300 text-ink font-extrabold text-base py-3 px-4"
+          >
+            ยืนยันคำตอบ ✓
+          </button>
+        </div>
+      `;
+
+      const input = document.getElementById('guess-my-name-input');
+      const grid = document.getElementById('name-choices-grid');
+      const submitBtn = document.getElementById('submit-name-btn');
+
+      function checkAnswer(rawGuess) {
+        const cleaned = (rawGuess || '').trim();
+        if (!cleaned) {
+          SoundFX.wrong();
+          triggerShakeCard();
+          showToast('ลองพิมพ์หรือเลือกชื่อก่อนสิ!', 'error');
+          return;
+        }
+
+        if (cleaned === 'เฟิร์ส') {
+          state.guessedName = 'เฟิร์ส';
+          SoundFX.correct();
+          ConfettiSystem.burst(55);
+          showToast('ถูกต้องค่าา! ฉันชื่อ "เฟิร์ส" เอง 🎉', 'success');
+          setTimeout(() => goToStep(2), 650);
+        } else {
+          state.wrongTries += 1;
+          SoundFX.wrong();
+          triggerShakeCard();
+          if (cleaned.startsWith('เฟ')) {
+            showToast(`เกือบถูกแล้ว! "${cleaned}" ยังไม่ใช่ ขึ้นต้นด้วย เฟ-ิ-ร-์-ส นะ 😉`, 'error');
+          } else {
+            showToast(`หืมม "${cleaned}" ยังไม่ใช่น้า ลองทายใหม่อีกที!`, 'error');
+          }
+        }
+      }
+
+      function renderFilteredNames() {
+        const q = input.value.trim().toLowerCase();
+        const filtered = NAME_CHOICES.filter((n) =>
+          q === '' ? true : n.toLowerCase().includes(q)
+        );
+        grid.innerHTML = '';
+
+        if (filtered.length === 0) {
+          grid.innerHTML = `
+            <p class="col-span-full text-xs text-center text-ink/65 bg-white border border-dashed border-ink/30 rounded-xl py-2.5 px-3">
+              ไม่เจอชื่อในลิสต์ กด "ยืนยันคำตอบ" เพื่อส่งชื่อที่พิมพ์ได้เลย!
+            </p>
+          `;
+          return;
+        }
+
+        filtered.forEach((name) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className =
+            'btn-pop rounded-2xl bg-white hover:bg-amber-100 text-ink font-bold text-base py-2.5 px-3 flex items-center justify-center';
+          btn.textContent = name;
+          btn.addEventListener('click', () => {
+            input.value = name;
+            state.guessedName = name;
+            checkAnswer(name);
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      input.addEventListener('input', () => {
+        state.guessedName = input.value;
+        renderFilteredNames();
+      });
+
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          checkAnswer(input.value);
+        }
+      });
+
+      submitBtn.addEventListener('click', () => checkAnswer(input.value));
+
+      renderFilteredNames();
+    }
+
+    // --- Step 2: เลือกสีวันเกิดฉัน (คำตอบ: สีเหลือง) ---
+    function renderStep2(container) {
+      container.innerHTML = `
+        <div class="text-center mb-4">
+          <span class="inline-block text-xs font-extrabold uppercase tracking-wider bg-popCoral text-white border-2 border-ink rounded-full px-3 py-1 mb-2">
+            คำถามที่ 2
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-ink">
+            เลือกสีวันเกิดฉัน 🎨
+          </h2>
+          <p class="mt-1 text-sm text-ink/75 font-medium">
+            ทายซิว่าเฟิร์สเกิดวันอะไร สีประจำตัวคือสีไหน?
+          </p>
+        </div>
+
+        <div id="color-grid" class="grid grid-cols-2 gap-3"></div>
+      `;
+
+      const grid = document.getElementById('color-grid');
+
+      BIRTHDAY_COLORS.forEach((item) => {
+        const cardBtn = document.createElement('button');
+        cardBtn.type = 'button';
+        cardBtn.className =
+          'btn-pop rounded-2xl p-3.5 text-left flex flex-col justify-between gap-2.5 bg-white hover:bg-amber-50';
+
+        const textColorClass = item.textDark ? 'text-ink' : 'text-white';
+        cardBtn.innerHTML = `
+          <div class="w-full h-11 rounded-xl border-2 border-ink flex items-center justify-between px-3 ${textColorClass}" style="background-color: ${item.hex};">
+            <span class="text-lg" aria-hidden="true">${item.emoji}</span>
+            <span class="text-xs font-extrabold opacity-90">เลือกสีนี้</span>
+          </div>
+          <span class="text-base font-extrabold text-ink">${escapeHtml(item.name)}</span>
+        `;
+
+        cardBtn.addEventListener('click', () => {
+          if (item.name === 'สีเหลือง') {
+            state.birthdayColor = 'สีเหลือง';
+            SoundFX.correct();
+            ConfettiSystem.burst(55);
+            showToast('ปิ๊งป่อง! ฉันเกิดสีเหลืองจ้าาา 💛', 'success');
+            setTimeout(() => goToStep(3), 650);
+          } else {
+            state.wrongTries += 1;
+            SoundFX.wrong();
+            triggerShakeCard();
+            showToast(`${item.name} — ${item.tease}`, 'error');
+          }
+        });
+
+        grid.appendChild(cardBtn);
+      });
+    }
+
+    // --- Step 3: มีเพื่อนชื่ออะไรบ้าง? (คำตอบ: ฟางฟาง และ ต้า) ---
+    function renderStep3(container) {
+      container.innerHTML = `
+        <div class="text-center mb-4">
+          <span class="inline-block text-xs font-extrabold uppercase tracking-wider bg-popLavender text-ink border-2 border-ink rounded-full px-3 py-1 mb-2">
+            คำถามที่ 3
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-ink">
+            มีเพื่อนชื่ออะไรบ้าง? 👯‍♀️
+          </h2>
+          <p class="mt-1 text-sm text-ink/75 font-medium">
+            ตามหาเพื่อนตัวตึง <strong>2 คน</strong> พิมพ์กรองหรือจิ้มเลือกได้เลย!
+          </p>
+        </div>
+
+        <!-- สถานะการหาเพื่อนให้ครบ 2 คน -->
+        <div class="grid grid-cols-2 gap-2.5 mb-4">
+          <div id="tracker-fangfang" class="rounded-2xl border-2 border-ink px-3 py-2.5 flex items-center justify-between bg-white font-bold text-sm">
+            <span>ฟางฟาง</span>
+            <span id="badge-fangfang" class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-ink/60">รอทาย</span>
+          </div>
+          <div id="tracker-ta" class="rounded-2xl border-2 border-ink px-3 py-2.5 flex items-center justify-between bg-white font-bold text-sm">
+            <span>ต้า</span>
+            <span id="badge-ta" class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-ink/60">รอทาย</span>
+          </div>
+        </div>
+
+        <div class="space-y-3.5">
+          <div class="flex gap-2">
+            <input
+              id="friend-guess-input"
+              type="text"
+              placeholder="พิมพ์ชื่อเพื่อนเพื่อกรองหรือทาย..."
+              autocomplete="off"
+              class="flex-1 min-h-[48px] px-4 py-2 rounded-2xl bg-white border-[2.5px] border-ink text-base font-bold text-ink placeholder:text-ink/40 focus:outline-none focus:ring-4 focus:ring-popLavender/50"
+            />
+            <button
+              id="friend-guess-submit"
+              type="button"
+              class="btn-pop rounded-2xl bg-popYellow hover:bg-amber-300 text-ink font-extrabold px-4 shrink-0"
+            >
+              ทาย!
+            </button>
+          </div>
+
+          <div>
+            <p class="text-xs font-bold text-ink/65 mb-2">รายชื่อที่กรองได้ (แตะเพื่อเลือก):</p>
+            <div id="friend-pool-chips" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <button
+            id="step3-next-btn"
+            type="button"
+            disabled
+            class="btn-pop w-full rounded-2xl bg-popMint hover:bg-teal-300 text-ink font-extrabold text-base py-3 px-4 mt-2"
+          >
+            ไปด่านต่อไปกันเลย! →
+          </button>
+        </div>
+      `;
+
+      const input = document.getElementById('friend-guess-input');
+      const submitBtn = document.getElementById('friend-guess-submit');
+      const chipsContainer = document.getElementById('friend-pool-chips');
+      const nextBtn = document.getElementById('step3-next-btn');
+
+      function updateTrackers() {
+        const hasFang = state.foundFriends.includes('ฟางฟาง');
+        const hasTa = state.foundFriends.includes('ต้า');
+
+        const cardFang = document.getElementById('tracker-fangfang');
+        const badgeFang = document.getElementById('badge-fangfang');
+        const cardTa = document.getElementById('tracker-ta');
+        const badgeTa = document.getElementById('badge-ta');
+
+        if (cardFang && badgeFang) {
+          cardFang.className = `rounded-2xl border-2 border-ink px-3 py-2.5 flex items-center justify-between font-bold text-sm transition ${
+            hasFang ? 'bg-emerald-100' : 'bg-white'
+          }`;
+          badgeFang.className = `text-xs font-extrabold px-2 py-0.5 rounded-full ${
+            hasFang ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-ink/60'
+          }`;
+          badgeFang.textContent = hasFang ? 'เจอแล้ว ✓' : 'รอทาย';
+        }
+
+        if (cardTa && badgeTa) {
+          cardTa.className = `rounded-2xl border-2 border-ink px-3 py-2.5 flex items-center justify-between font-bold text-sm transition ${
+            hasTa ? 'bg-emerald-100' : 'bg-white'
+          }`;
+          badgeTa.className = `text-xs font-extrabold px-2 py-0.5 rounded-full ${
+            hasTa ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-ink/60'
+          }`;
+          badgeTa.textContent = hasTa ? 'เจอแล้ว ✓' : 'รอทาย';
+        }
+
+        const allFound = hasFang && hasTa;
+        nextBtn.disabled = !allFound;
+        if (allFound) {
+          nextBtn.innerHTML = 'ครบแล้วจ้า! ไปด่านสุดท้ายกัน →';
+        } else {
+          nextBtn.innerHTML = `หาเพื่อนให้ครบ 2 คนก่อน (${state.foundFriends.length}/2)`;
+        }
+      }
+
+      function attemptFriendGuess(raw) {
+        const guess = (raw || '').trim();
+        if (!guess) {
+          SoundFX.wrong();
+          triggerShakeCard();
+          showToast('พิมพ์ชื่อเพื่อนหรือจิ้มที่ปุ่มชื่อด้านล่างก่อนนะ!', 'error');
+          return;
+        }
+
+        const matchedTarget = TARGET_FRIENDS.find(
+          (t) => t.toLowerCase() === guess.toLowerCase()
+        );
+
+        if (matchedTarget) {
+          if (!state.foundFriends.includes(matchedTarget)) {
+            state.foundFriends.push(matchedTarget);
+            SoundFX.correct();
+            ConfettiSystem.burst(35);
+            const doneAll = TARGET_FRIENDS.every((t) => state.foundFriends.includes(t));
+            showToast(
+              doneAll
+                ? `เย้! เจอ "${matchedTarget}" แล้ว ครบทั้ง ฟางฟาง และ ต้า เลย! 🎉`
+                : `เก่งมาก! เจอเพื่อน "${matchedTarget}" แล้ว เหลืออีก 1 คนนะ!`,
+              'success'
+            );
+          } else {
+            SoundFX.tap();
+            showToast(`ชื่อ "${matchedTarget}" เจอไปแล้วน้า ไปหาอีกคนเลย!`, 'info');
+          }
+          input.value = '';
+          updateTrackers();
+          renderPoolChips();
+        } else {
+          state.wrongTries += 1;
+          SoundFX.wrong();
+          triggerShakeCard();
+          showToast(`"${guess}" ยังไม่ใช่เพื่อนแก๊งนี้ ลองหา "ฟางฟาง" กับ "ต้า" ดูนะ!`, 'error');
+        }
+      }
+
+      function renderPoolChips() {
+        const q = input.value.trim().toLowerCase();
+        const filtered = FRIEND_POOL.filter((name) =>
+          q === '' ? true : name.toLowerCase().includes(q)
+        );
+        chipsContainer.innerHTML = '';
+
+        if (filtered.length === 0) {
+          chipsContainer.innerHTML = `
+            <p class="text-xs text-ink/65 bg-white border border-dashed border-ink/30 rounded-xl px-3 py-2 w-full">
+              ไม่เจอในลิสต์ กดปุ่ม "ทาย!" เพื่อส่งชื่อที่พิมพ์ได้เลย!
+            </p>
+          `;
+          return;
+        }
+
+        filtered.forEach((name) => {
+          const isFound = state.foundFriends.includes(name);
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = `min-h-[44px] px-3.5 py-2 rounded-xl border-2 border-ink text-sm font-bold transition active:scale-95 ${
+            isFound
+              ? 'bg-emerald-200 text-ink shadow-[0_2px_0_0_#2B2342]'
+              : 'bg-white hover:bg-amber-100 text-ink'
+          }`;
+          chip.textContent = `${isFound ? '✓ ' : ''}${name}`;
+          chip.addEventListener('click', () => attemptFriendGuess(name));
+          chipsContainer.appendChild(chip);
+        });
+      }
+
+      input.addEventListener('input', renderPoolChips);
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          attemptFriendGuess(input.value);
+        }
+      });
+      submitBtn.addEventListener('click', () => attemptFriendGuess(input.value));
+      nextBtn.addEventListener('click', () => {
+        SoundFX.correct();
+        goToStep(4);
+      });
+
+      updateTrackers();
+      renderPoolChips();
+    }
+
+    // --- Step 4: ฉันมีแฟนอยู่คณะไหน? (คำตอบ: คณะมนุด) ---
+    function renderStep4(container) {
+      container.innerHTML = `
+        <div class="text-center mb-4">
+          <span class="inline-block text-xs font-extrabold uppercase tracking-wider bg-popCoral text-white border-2 border-ink rounded-full px-3 py-1 mb-2">
+            คำถามที่ 4 (ด่านสุดท้าย!)
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-ink">
+            ฉันมีแฟนอยู่คณะไหน? 💕
+          </h2>
+          <p class="mt-1 text-sm text-ink/75 font-medium">
+            กรองชื่อคณะหรือจิ้มเลือกคำตอบที่ใช่เลย!
+          </p>
+        </div>
+
+        <div class="mb-3.5">
+          <input
+            id="faculty-filter-input"
+            type="text"
+            placeholder="พิมพ์กรองคณะ เช่น มนุด, วิทย์, วิศวะ..."
+            autocomplete="off"
+            class="w-full min-h-[48px] px-4 py-2.5 rounded-2xl bg-white border-[2.5px] border-ink text-base font-bold text-ink placeholder:text-ink/40 focus:outline-none focus:ring-4 focus:ring-popCoral/40"
+          />
+        </div>
+
+        <div id="faculty-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+      `;
+
+      const filterInput = document.getElementById('faculty-filter-input');
+      const listEl = document.getElementById('faculty-list');
+
+      function renderFaculties() {
+        const q = filterInput.value.trim().toLowerCase();
+        const matches = FACULTY_CHOICES.filter(
+          (f) =>
+            q === '' ||
+            f.name.toLowerCase().includes(q) ||
+            f.subtitle.toLowerCase().includes(q)
+        );
+
+        listEl.innerHTML = '';
+
+        if (matches.length === 0) {
+          listEl.innerHTML = `
+            <p class="col-span-full text-xs text-center text-ink/65 bg-white border border-dashed border-ink/30 rounded-xl py-3 px-3">
+              ไม่พบคณะที่ค้นหา ลองลบคำค้นหาดูน้า
+            </p>
+          `;
+          return;
+        }
+
+        matches.forEach((fac) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className =
+            'btn-pop rounded-2xl bg-white hover:bg-amber-100 text-ink p-3 text-left flex items-center gap-3';
+          btn.innerHTML = `
+            <span class="w-11 h-11 rounded-xl bg-amber-100 border-2 border-ink flex items-center justify-center text-xl shrink-0" aria-hidden="true">${fac.emoji}</span>
+            <div class="min-w-0">
+              <div class="font-extrabold text-base text-ink truncate">${escapeHtml(fac.name)}</div>
+              <div class="text-xs font-medium text-ink/65 truncate">${escapeHtml(fac.subtitle)}</div>
+            </div>
+          `;
+
+          btn.addEventListener('click', () => {
+            if (fac.name === 'คณะมนุด') {
+              state.partnerFaculty = 'คณะมนุด';
+              SoundFX.fanfare();
+              ConfettiSystem.burst(95);
+              showToast('ถูกต้องที่สุด! แฟนอยู่ "คณะมนุด" นั่นเอง 💖', 'success');
+              setTimeout(() => goToStep(5), 750);
+            } else {
+              state.wrongTries += 1;
+              SoundFX.wrong();
+              triggerShakeCard();
+              showToast(`อ๊ะ! "${fac.name}" ยังไม่ใช่น้า ลองหาคณะที่ถูกต้องดูอีกที!`, 'error');
+            }
+          });
+
+          listEl.appendChild(btn);
+        });
+      }
+
+      filterInput.addEventListener('input', renderFaculties);
+      renderFaculties();
+    }
+
+    // --- Step 5: หน้าสุดท้าย ---
+    function renderStep5(container) {
+      ConfettiSystem.burst(80);
+
+      const safePlayer = state.playerName || 'เพื่อนคนพิเศษ';
+      const shareText = `ฉัน (${safePlayer}) เล่นเกมทายใจเฟิร์สจบแล้ว! ชื่อเฟิร์ส • สีเหลือง • เพื่อน ฟางฟาง & ต้า • แฟนอยู่ คณะมนุด — ยินดีต้อนรับสู้โลกของคนคันกีจ้าาาา 🎉💛`;
+
+      container.innerHTML = `
+        <div class="text-center">
+          <div class="inline-flex items-center justify-center w-16 h-16 rounded-3xl bg-popYellow border-[2.5px] border-ink shadow-popSm text-3xl mb-3 animate-float">
+            🥳
+          </div>
+
+          <p class="text-xs sm:text-sm font-bold text-ink/70 mb-1">
+            เก่งมาก <span class="text-ink underline decoration-popCoral decoration-2">${escapeHtml(safePlayer)}</span>! ทายผ่านครบทุกด่านแล้ว
+          </p>
+
+          <!-- ข้อความหลักตามคำขอ -->
+          <div class="my-3 rounded-3xl bg-gradient-to-br from-popYellow via-amber-200 to-popCoral/35 border-[2.5px] border-ink p-4 sm:p-5 shadow-popSm">
+            <h2 class="text-xl sm:text-2xl font-extrabold text-ink leading-snug break-words">
+              ยินดีต้อนรับสู้โลกของคนคันกีจ้าาาา
+            </h2>
+          </div>
+
+          <!-- สรุปคำตอบแบบน่ารัก -->
+          <div class="bg-white border-2 border-ink rounded-2xl p-3.5 text-left space-y-2 text-sm mb-4">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-ink/70 font-semibold">ชื่อเจ้าของเกม:</span>
+              <span class="font-extrabold text-ink">เฟิร์ส</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-ink/70 font-semibold">สีวันเกิด:</span>
+              <span class="inline-flex items-center gap-1.5 font-extrabold text-ink">
+                <span class="w-3.5 h-3.5 rounded-full border border-ink inline-block bg-popYellow"></span>
+                สีเหลือง
+              </span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-ink/70 font-semibold">เพื่อนที่ทายถูก:</span>
+              <span class="font-extrabold text-ink">ฟางฟาง, ต้า</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-ink/70 font-semibold">แฟนอยู่คณะ:</span>
+              <span class="font-extrabold text-ink">คณะมนุด</span>
+            </div>
+          </div>
+
+          <!-- ปุ่มแชร์/คัดลอกข้อความ และเล่นใหม่อีกครั้ง -->
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <button
+              id="copy-result-btn"
+              type="button"
+              class="btn-pop flex-1 rounded-2xl bg-popMint hover:bg-teal-300 text-ink font-extrabold text-base py-3 px-4 flex items-center justify-center gap-2"
+            >
+              <span>📋</span>
+              <span>แชร์ / คัดลอกข้อความ</span>
+            </button>
+            <button
+              id="play-again-btn"
+              type="button"
+              class="btn-pop flex-1 rounded-2xl bg-popYellow hover:bg-amber-300 text-ink font-extrabold text-base py-3 px-4 flex items-center justify-center gap-2"
+            >
+              <span>🔄</span>
+              <span>เล่นใหม่อีกครั้ง</span>
+            </button>
+          </div>
+        </div>
+      `;
+
+      const copyBtn = document.getElementById('copy-result-btn');
+      const playAgainBtn = document.getElementById('play-again-btn');
+
+      copyBtn.addEventListener('click', () => {
+        SoundFX.tap();
+        copyToClipboardFallback(shareText);
+        showToast('คัดลอกข้อความเรียบร้อย! ส่งต่อให้เพื่อนในแชทได้เลย 🎉', 'success');
+      });
+
+      playAgainBtn.addEventListener('click', () => {
+        SoundFX.tap();
+        state.guessedName = '';
+        state.birthdayColor = '';
+        state.foundFriends = [];
+        state.partnerFaculty = '';
+        state.wrongTries = 0;
+        goToStep(0);
+      });
+    }
+
+    // =========================================================================
+    // 6. ฟังก์ชันยูทิลิตี้ความปลอดภัยและคัดลอกข้อความ
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str);
+    }
+
+    function copyToClipboardFallback(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.top = '-9999px';
+      textarea.style.left = '-9999px';
+      document.body.appendChild(textarea);
+      textarea.select();
+      textarea.setSelectionRange(0, textarea.value.length);
+      try {
+        document.execCommand('copy');
+      } catch (err) {
+        // สำรองกรณีคัดลอกไม่สำเร็จ
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // =========================================================================
+    // 7. เริ่มต้นแอปพลิเคชันเมื่อโหลดหน้าเว็บเสร็จ
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      const soundBtn = document.getElementById('sound-toggle-btn');
+      if (soundBtn) {
+        soundBtn.addEventListener('click', () => {
+          SoundFX.toggle();
+          updateChrome();
+          showToast(
+            SoundFX.isEnabled() ? 'เปิดเสียงเอฟเฟกต์แล้ว 🔊' : 'ปิดเสียงเอฟเฟกต์แล้ว 🔇',
+            'info'
+          );
+        });
+      }
+
+      updateChrome();
+      renderCurrentStep();
+    });
+  </script>
+</body>
+</html>
